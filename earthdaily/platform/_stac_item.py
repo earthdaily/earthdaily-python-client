@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Any, Optional, Union
 
 import pystac
@@ -10,6 +11,7 @@ from earthdaily._api_requester import APIRequester
 from earthdaily._http_client import HTTPRequest
 from earthdaily.exceptions import EDSAPIError
 from earthdaily.platform._stac_item_downloader import ItemDownloader
+from earthdaily.platform._stac_item_uploader import ItemUploader
 
 
 class ReturnFormat(Enum):
@@ -364,4 +366,63 @@ class StacItemService:
             quiet=quiet,
             continue_on_error=continue_on_error,
             href_type=href_type,
+        )
+
+    def upload_assets(
+        self,
+        item: Union[dict[str, Any], Item],
+        asset_files: dict[str, Union[str, Path]],
+        max_workers: int = 3,
+        quiet: bool = False,
+        continue_on_error: bool = True,
+    ) -> dict[str, Path]:
+        """
+        Upload local files to the assets of a STAC item.
+
+        To upload a file, set the asset's href to a bare file name (e.g. "scene.tif") in create_item or
+        update_item. The returned item carries a presigned upload URL in the asset's ``alternate.upload.href``.
+        Upload URLs expire and are never stored, so items from get_item or search can't be used.
+
+        To replace a file, update the item with the asset's bare file name as its href again, and upload to
+        the returned item. To delete an uploaded asset, set ``"eda:asset_deleted": True`` on it with update_item.
+
+        Parameters:
+        -----------
+        item : Union[dict[str, Any], Item]
+            The STAC item returned by create_item or update_item, as a dictionary or pystac.Item object.
+        asset_files : dict[str, Union[str, Path]]
+            Mapping of asset key to the local file to upload for that asset.
+        max_workers : int, optional
+            Maximum number of concurrent uploads. Defaults to 3.
+        quiet : bool, optional
+            Whether to suppress progress bars. Defaults to False.
+        continue_on_error : bool, optional
+            Whether to skip assets that can't be uploaded and upload the rest. Defaults to True.
+
+        Returns:
+        --------
+        dict[str, Path]
+            Dictionary mapping asset keys to uploaded file paths.
+
+        Raises:
+        -------
+        TypeError
+            If the item is not a dictionary or pystac.Item object.
+        ValueError
+            If max_workers is not positive, an asset is missing from the item or has no upload URL,
+            or a file exceeds 5 GB.
+        FileNotFoundError
+            If a file does not exist.
+        requests.HTTPError
+            If an upload is rejected. A 403 usually means the upload URL expired: update the item with the
+            asset's bare file name as its href again to get a new one.
+        requests.RequestException
+            If an upload can't connect or times out.
+        """
+        uploader = ItemUploader(max_workers=max_workers)
+        return uploader.upload_assets(
+            item=item,
+            asset_files=asset_files,
+            quiet=quiet,
+            continue_on_error=continue_on_error,
         )
