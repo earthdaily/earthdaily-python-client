@@ -105,7 +105,7 @@ class TestBulkDeleteService(unittest.TestCase):
         expected_url = f"https://api.example.com/platform/v1/stac/bulk_jobs/delete/{job_id}/start"
         self.mock_api_requester.send_request.assert_called_once()
         actual_request = self.mock_api_requester.send_request.call_args[0][0]
-        self.assertEqual(actual_request.method, "GET")
+        self.assertEqual(actual_request.method, "POST")
         self.assertEqual(actual_request.url, expected_url)
 
     def test_start_job_error(self):

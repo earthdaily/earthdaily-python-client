@@ -258,4 +258,4 @@ class BulkDeleteService:
             Object containing the updated status and details of the bulk delete job.
         """
 
-        self._send_request("GET", f"bulk_jobs/delete/{job_id}/start")
+        self._send_request("POST", f"bulk_jobs/delete/{job_id}/start")

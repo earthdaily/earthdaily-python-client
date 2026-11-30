@@ -1,6 +1,6 @@
 [project]
 name = "earthdaily"
-version = "2.1.0"
+version = "2.3.0"
 description = "EarthDaily Python Client"
 authors = [
     { name = "EarthDaily", email = "info@earthdaily.com" }

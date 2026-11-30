@@ -289,6 +289,30 @@ downloads = client.platform.stac_item.download_assets(
 )
 ```
 
+#### Upload Assets
+Give an asset a bare file name as its `href` to have the platform store the file. The item returned by `create_item` or `update_item` carries a presigned upload URL for each such asset, and `upload_assets` sends your local files to them:
+```python
+item = client.platform.stac_item.create_item(
+    collection_id="your-collection",
+    item_data={
+        "type": "Feature",
+        "stac_version": "1.0.0",
+        "id": "item-123",
+        "geometry": {"type": "Point", "coordinates": [-67.7, -37.8]},
+        "properties": {"datetime": "2024-01-01T00:00:00Z"},
+        "assets": {
+            "data": {"href": "scene.tif", "type": "image/tiff; application=geotiff; profile=cloud-optimized"}
+        },
+    },
+)
+
+client.platform.stac_item.upload_assets(item, {"data": "./local/scene.tif"})
+```
+
+- The platform replaces the file name with an EarthDaily-managed `s3://` href, and sets the asset's `file:size` shortly after the upload completes.
+- File names may contain only letters, digits, `.`, `_` and `-`. Each file can be at most 5 GB.
+- To delete an uploaded asset, set `"eda:asset_deleted": True` on it with `update_item`, and its stored file expires. Uploaded assets can only be removed from the item once deleted.
+
 ### Bulk Search (`client.platform.bulk_search`)
 
 #### Create Bulk Search
